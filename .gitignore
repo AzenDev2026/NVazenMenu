@@ -1,0 +1,6 @@
+# 编译生成的翻译文件
+contents/locale/**/*.mo
+
+# 备份
+*.bak
+*~

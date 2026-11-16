@@ -1,0 +1,36 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "naykkalak"
+            }
+        ],
+        "BugReportUrl": "https://github.com/naykkalak/fenestra-menu-11/issues",
+        "Category": "Application Launchers",
+        "Description": "Windows 11 style start menu with a system information panel, customized as NVazenMenu (fork of Fenestra Menu 11)",
+        "Description[fr]": "Menu Démarrer façon Windows 11 avec un volet d'informations système, personnalisé en NVazenMenu (dérivé de Fenestra Menu 11)",
+        "Description[de]": "Startmenü im Stil von Windows 11 mit einem Systeminfo-Bereich, angepasst als NVazenMenu (Abspaltung von Fenestra Menu 11)",
+        "Description[es]": "Menú de inicio estilo Windows 11 con panel de información del sistema, personalizado como NVazenMenu (bifurcación de Fenestra Menu 11)",
+        "Description[it]": "Menu Start in stile Windows 11 con pannello informazioni di sistema, personalizzato come NVazenMenu (fork di Fenestra Menu 11)",
+        "Description[nl]": "Startmenu in Windows 11-stijl met een systeeminformatiepaneel, aangepast als NVazenMenu (fork van Fenestra Menu 11)",
+        "Description[pl]": "Menu Start w stylu Windows 11 z panelem informacji o systemie, dostosowane jako NVazenMenu (fork Fenestra Menu 11)",
+        "Description[pt]": "Menu Iniciar estilo Windows 11 com painel de informações do sistema, personalizado como NVazenMenu (fork do Fenestra Menu 11)",
+        "Description[ru]": "Меню «Пуск» в стиле Windows 11 с панелью сведений о системе, доработанное как NVazenMenu (форк Fenestra Menu 11)",
+        "Description[tr]": "Sistem bilgisi paneli içeren Windows 11 tarzı başlat menüsü, NVazenMenu olarak uyarlanmıştır (Fenestra Menu 11 çatalı)",
+        "Description[ja]": "システム情報パネル付き Windows 11 風スタートメニュー（Fenestra Menu 11 から派生した NVazenMenu）",
+        "Description[zh_CN]": "带系统信息面板的 Windows 11 风格开始菜单（由 Fenestra Menu 11 定制而来的 NVazenMenu）",
+        "Description[zh_TW]": "帶系統資訊面板的 Windows 11 風格開始功能表（由 Fenestra Menu 11 定制而來的 NVazenMenu）",
+        "EnabledByDefault": true,
+        "Icon": "fenestra-menu-11",
+        "Id": "org.fenestra.menu11",
+        "License": "GPL-3.0+",
+        "Name": "NVazenMenu",
+        "Version": "2.0",
+        "Website": "https://github.com/naykkalak/fenestra-menu-11"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}
