@@ -154,24 +154,8 @@ Item {
         opacity: (dashWindow && dashWindow.visible) ? 0.12 : 0.0
     }
 
-    Rectangle {
-        id: activeBackground
-        anchors.fill: parent
-        anchors.leftMargin: -5
-        anchors.rightMargin: -5
-        anchors.topMargin: -4      // 1 px de moins en haut
-        anchors.bottomMargin: -4   // 1 px de moins en bas
-        radius: 5
-        color: (Kirigami.Theme.textColor.hslLightness > 0.5 ? "#26ffffff" : "#80ffffff")
-        border.width: 1
-        border.color: (Kirigami.Theme.textColor.hslLightness > 0.5 ? "#1affffff" : "#14000000")
-        opacity: ((dashWindow && dashWindow.visible) || mouseArea.containsMouse) ? 1.0 : 0.0
-
-        Behavior on opacity {
-            NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
-        }
-    }
-
+    // NVazen : plus de fond de survol — l'icône seule s'éclaircit (et ne bouge pas,
+    // contrairement aux icônes du gestionnaire de tâches)
     Kirigami.Icon {
         id: buttonIcon
         anchors.fill: parent
@@ -179,9 +163,14 @@ Item {
         active: false
         smooth: true
         scale: mouseArea.pressed ? 0.85 : 1.0
+        opacity: (mouseArea.containsMouse || (dashWindow && dashWindow.visible)) ? 1.0 : 0.8
 
         Behavior on scale {
             NumberAnimation { duration: 100; easing.type: Easing.OutQuad }
+        }
+
+        Behavior on opacity {
+            NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
         }
     }
 
