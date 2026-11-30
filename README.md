@@ -49,6 +49,20 @@ systemctl --user restart plasma-plasmashell.service
 
 Then right-click the panel → Enter Edit Mode → Add Widgets → search for **NVazenMenu**.
 
+### Store updates can replace NVazenMenu
+
+NVazenMenu deliberately keeps the upstream plugin ID `org.fenestra.menu11`.
+Because of that, an update for **Fenestra Menu 11** from Discover / KDE Store
+installs the upstream widget over these files (the display name changes back to
+"Fenestra Menu 11"). Skip that update, or detach the store association first:
+
+- open Discover → Fenestra Menu 11 and remove its store association, or
+- delete its `<stuff>` entry from
+  `~/.local/share/knewstuff3/plasmoids.knsregistry`, then reinstall NVazenMenu.
+
+Reinstalling with `kpackagetool6 -t Plasma/Applet -u ~/.local/share/plasma/plasmoids/org.fenestra.menu11`
+(or `git pull` in that directory) brings NVazenMenu back.
+
 ## Development
 
 - QML changes take effect after restarting Plasma: `systemctl --user restart plasma-plasmashell.service`
