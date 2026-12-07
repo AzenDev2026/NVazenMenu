@@ -56,6 +56,7 @@ KCM.SimpleKCM {
     property string cfg_customButtonImage: plasmoid.configuration.customButtonImage
     property alias cfg_numberColumns: numberColumns.value
     property alias cfg_numberRows: numberRows.value
+    property alias cfg_menuScale: menuScale.value
 
     property alias cfg_labels2lines: labels2lines.checked
 
@@ -230,6 +231,24 @@ KCM.SimpleKCM {
             Kirigami.FormData.label: i18n("Number of rows")
         }
 
+        SpinBox {
+            id: menuScale
+            from: 60
+            to: 160
+            stepSize: 5
+            Kirigami.FormData.label: i18n("Menu size:")
+            textFromValue: function (value) { return value + " %"; }
+            valueFromText: function (text) { return parseInt(text) || 100; }
+        }
+
+        Label {
+            text: i18n("Tip: with the menu open, Ctrl + = / Ctrl + − change the size, Ctrl + 0 resets it.")
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
+            opacity: 0.7
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
         Item {
             Kirigami.FormData.isSection: true
             Kirigami.FormData.label: i18n("All Apps")
@@ -241,16 +260,16 @@ KCM.SimpleKCM {
             text: i18n("Show Recent Documents section")
         }
 
-        // NVazen : volet « Système » (remplace l'ancien volet KDE Connect)
+        // NVazen : volet latéral (téléphone KDE Connect + informations système)
         Item {
             Kirigami.FormData.isSection: true
-            Kirigami.FormData.label: i18n("System panel")
+            Kirigami.FormData.label: i18n("Side panel")
         }
 
         CheckBox {
             id: kdeConnectMemoriserCb
-            Kirigami.FormData.label: i18n("System panel:")
-            text: i18n("Keep the system panel open between menu openings")
+            Kirigami.FormData.label: i18n("Side panel:")
+            text: i18n("Keep the side panel open between menu openings")
         }
 
         Item {

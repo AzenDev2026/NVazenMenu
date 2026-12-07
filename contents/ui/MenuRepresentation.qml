@@ -65,11 +65,28 @@ PlasmaCore.Dialog {
 
     // Fenestra : colonnes automatiques : 6 sous 1900 px, 7 pour un écran 1920, 8 à partir de 2500 px
     // (largeur de l'écran en pixels logiques, mise à l'échelle comprise)
-    readonly property int colonnesAuto: {
+    // NVazen : « taille du menu » (menuScale, 60–160 %) multiplie ce nombre de colonnes :
+    // agrandir le menu ajoute des colonnes et de la hauteur au lieu d'écarter les icônes.
+    readonly property int colonnesBase: {
         var w = kicker.screenGeometry.width;
         if (w >= 2500) return 8;
         if (w >= 1900) return 7;
         return 6;
+    }
+    readonly property real echelleMenu: Math.max(0.6, Math.min(1.6, (Plasmoid.configuration.menuScale || 100) / 100))
+    readonly property int colonnes: Math.max(3, Math.min(14, Math.round(colonnesBase * echelleMenu)))
+
+    // NVazen : taille du menu (Ctrl + / Ctrl -) : enregistrée dans les réglages
+    function changerEchelle(delta) {
+        var v = Math.max(60, Math.min(160, Math.round((Plasmoid.configuration.menuScale || 100) + delta)));
+        if (v !== Plasmoid.configuration.menuScale) Plasmoid.configuration.menuScale = v;
+    }
+    function appliquerTaille() {
+        if (!visible) return;
+        width = Math.round(rootItem.width + margins.left + margins.right);
+        var pos = popupPosition(width, height);
+        x = pos.x;
+        y = pos.y;
     }
 
     property int iconSize: {
@@ -308,10 +325,10 @@ PlasmaCore.Dialog {
         Timer { id: prechargement; interval: 3000; onTriggered: root.chargerApresOuverture(true) }
 
 
-        property int widthComputed: root.cellSizeWidth * root.colonnesAuto + Kirigami.Units.gridUnit * 2
+        property int widthComputed: root.cellSizeWidth * root.colonnes + Kirigami.Units.gridUnit * 2
 
         property int pinnedCurrentPage: 0
-        property int pinnedItemsPerPage: root.colonnesAuto * Plasmoid.configuration.numberRows
+        property int pinnedItemsPerPage: root.colonnes * Plasmoid.configuration.numberRows
         property bool ctrlHeld: false
         property bool pinnedCollapsed: false
         property int pinnedCollapsedRows: 2   // rangées visibles quand replié (façon Windows 11)
@@ -398,10 +415,27 @@ PlasmaCore.Dialog {
         // Fenestra : marges latérales réduites : 8 px de marge de chaque côté (18 à l'origine)
         readonly property int margeCote: 8
         // contenu : 697 px d'icônes pour 7 colonnes + 2 marges = 713 px (+ 12 px de cadre = 725 px de fenêtre)
-        readonly property int largeurVoulue: Math.round(697 * root.colonnesAuto / 7) + 2 * margeCote
+        // NVazen : la largeur suit le nombre de colonnes (donc la taille choisie, menuScale)
+        readonly property int largeurVoulue: Math.round(697 * root.colonnes / 7) + 2 * margeCote
         width: largeurVoulue
         // hauteur souhaitée de la page qui défile (la hauteur réelle s'adapte à la place disponible)
-        readonly property real viewWanted: Kirigami.Units.gridUnit * 38
+        // NVazen : suit la taille du menu, sans jamais dépasser l'écran
+        readonly property real viewWanted: {
+            var voulue = Kirigami.Units.gridUnit * 38 * root.echelleMenu;
+            var dispo = kicker.availableScreenRect.height;
+            if (!(dispo > 0)) dispo = kicker.screenGeometry.height;
+            dispo = dispo - view.y - footer.height - Kirigami.Units.smallSpacing * 4;
+            return Math.max(Kirigami.Units.gridUnit * 16, Math.min(voulue, dispo));
+        }
+
+        // NVazen : Ctrl + = / Ctrl + - : taille du menu (enregistrée dans les réglages)
+        Shortcut { sequences: ["Ctrl+=", "Ctrl+Plus"]; context: Qt.WindowShortcut; onActivated: root.changerEchelle(10) }
+        Shortcut { sequence: "Ctrl+-"; context: Qt.WindowShortcut; onActivated: root.changerEchelle(-10) }
+        Shortcut { sequence: "Ctrl+0"; context: Qt.WindowShortcut; onActivated: Plasmoid.configuration.menuScale = 100 }
+        Connections {
+            target: Plasmoid.configuration
+            function onMenuScaleChanged() { root.appliquerTaille(); }
+        }
 
         // Fenestra : whole pixels, otherwise Plasma's Dialog can loop forever on wheel events (rounding)
         height: Math.ceil(view.y + rootItem.viewWanted + footer.height + 0)   // hauteur demandée : haut de la page + page souhaitée + pied (+ 0 px)
@@ -1550,13 +1584,14 @@ PlasmaCore.Dialog {
             }
         }
 
-        // ── Volet « Système », fichier SystemInfoPanel.qml (NVazen) ──
-        SystemInfoPanel {
+        // ── Volet latéral : fichier KdeConnectPanel.qml (NVazen) ──
+        // Deux sections dans la même fenêtre : « Téléphone » (KDE Connect) et « Système ».
+        KdeConnectPanel {
             id: kdeConnectPanel
             menuWindow: root
         }
 
-        // ── Bouton Système à droite de la recherche ──
+        // ── Bouton du volet à droite de la recherche ──
         Item {
             id: kdeConnectButton
             anchors {
@@ -1567,7 +1602,7 @@ PlasmaCore.Dialog {
             height: searchField.height
             width: height
             Accessible.role: Accessible.Button
-            Accessible.name: "System Information"
+            Accessible.name: "Phone & system panel"
 
             Rectangle {
                 anchors.fill: parent
@@ -1583,7 +1618,7 @@ PlasmaCore.Dialog {
                 anchors.centerIn: parent
                 width: Kirigami.Units.iconSizes.smallMedium
                 height: width
-                source: "utilities-system-monitor"
+                source: "smartphone"
             }
 
             MouseArea {
@@ -1594,7 +1629,7 @@ PlasmaCore.Dialog {
                 onClicked: root.basculerVolet()   // Fenestra : ordre du recentrage
             }
 
-            PC3.ToolTip.text: "System Information"
+            PC3.ToolTip.text: i18n("Phone & system")
             PC3.ToolTip.visible: kdeConnectMouse.containsMouse
             PC3.ToolTip.delay: 400
         }
@@ -1834,11 +1869,11 @@ PlasmaCore.Dialog {
                     visible: true
                     clip: true   // coupe net les rangées au-delà du repli
                     width: parent.width
-                    height: root.cellSizeHeight * Math.max(1, Math.min(rootItem.pinnedCollapsed ? rootItem.pinnedCollapsedRows : Plasmoid.configuration.numberRows, Math.ceil(count / root.colonnesAuto)))
+                    height: root.cellSizeHeight * Math.max(1, Math.min(rootItem.pinnedCollapsed ? rootItem.pinnedCollapsedRows : Plasmoid.configuration.numberRows, Math.ceil(count / root.colonnes)))
                     itemColumns: 1
                     dragEnabled: true
                     dropEnabled: true
-                    cellWidth: parent.width / root.colonnesAuto
+                    cellWidth: parent.width / root.colonnes
                     cellHeight: root.cellSizeHeight
                     iconSize: root.iconSize
                     labels2lines: Plasmoid.configuration.labels2lines
@@ -1867,7 +1902,7 @@ PlasmaCore.Dialog {
                     onKeyNavLeft: {
                         if (rootItem.pinnedCurrentPage > 0) {
                             rootItem.pinnedCurrentPage--;
-                            globalFavoritesGrid.tryActivate(0, root.colonnesAuto - 1);
+                            globalFavoritesGrid.tryActivate(0, root.colonnes - 1);
                         }
                     }
                     onKeyNavRight: {
@@ -2418,7 +2453,7 @@ PlasmaCore.Dialog {
                         dropEnabled: false
                         verticalScrollBarPolicy: PC3.ScrollBar.AlwaysOff
                         cellWidth: Plasmoid.configuration.allAppsViewMode === 1
-                                   ? Math.floor(width / Math.max(1, root.colonnesAuto))
+                                   ? Math.floor(width / Math.max(1, root.colonnes))
                                    : width - Kirigami.Units.gridUnit * 2
                         cellHeight: Plasmoid.configuration.allAppsViewMode === 1
                                     ? root.cellSizeHeight
@@ -4821,7 +4856,7 @@ PlasmaCore.Dialog {
             if (event.modifiers === Qt.ControlModifier) {
                 var digit = event.key - Qt.Key_1;
                 if (digit >= 0 && digit <= 8) {
-                    var perPage = root.colonnesAuto * Plasmoid.configuration.numberRows;
+                    var perPage = root.colonnes * Plasmoid.configuration.numberRows;
                     var appIdx = rootItem.pinnedCurrentPage * perPage + digit;
                     if (appIdx < globalFavorites.count) {
                         event.accepted = true;

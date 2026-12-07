@@ -45,6 +45,12 @@
     <default>6</default>
     </entry>
 
+    <!-- NVazen : taille du menu en % (60–160) : nombre de colonnes et hauteur du menu.
+         Modifiable dans les réglages ou avec Ctrl + = / Ctrl + - quand le menu est ouvert. -->
+    <entry name="menuScale" type="Int">
+    <default>100</default>
+    </entry>
+
     <entry name="numberRows" type="Int">
     <default>4</default>
     </entry>
@@ -156,7 +162,7 @@
       <default>true</default>
     </entry>
 
-    <!-- Fenestra : volet KDE Connect actif (bouton interrupteur) -->
+    <!-- Fenestra : volet actif (bouton interrupteur) -->
     <entry name="kdeConnectPanelOn" type="Bool">
       <default>false</default>
     </entry>
@@ -164,6 +170,11 @@
     <!-- Fenestra : option du volet : garder le volet ouvert d'une ouverture du menu à l'autre -->
     <entry name="kdeConnectMemoriser" type="Bool">
       <default>true</default>
+    </entry>
+
+    <!-- NVazen : section affichée par le volet latéral : "phone" (KDE Connect) ou "system" -->
+    <entry name="sidePanelSection" type="String">
+      <default>phone</default>
     </entry>
   </group>
 </kcfg>

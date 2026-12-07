@@ -1,6 +1,6 @@
 #!/bin/sh
 # NVazenMenu — collecte des informations système pour le volet « Système ».
-# Sortie : 13 champs séparés par des tabulations, lus par SystemInfoPanel.qml :
+# Sortie : 13 champs séparés par des tabulations, lus par KdeConnectPanel.qml (section « Système ») :
 #   distro, kernel, plasma, session, hostname, user, cpu, memTotal, memUsed, gpu, disk, uptime, arch
 . /etc/os-release 2>/dev/null
 

@@ -15,16 +15,45 @@ NVazenMenu keeps the original plugin ID (`org.fenestra.menu11`), so existing con
 - Recent apps and recommended documents
 - Plugin sections and web search results
 
-### System information panel
+### Side panel: phone (KDE Connect) and system information
 
-The button on the right of the search field opens a side panel with live system information, refreshed every 5 seconds:
+The button on the right of the search field opens a side panel with two sections,
+switched with the **Phone** / **System** buttons in the panel footer. The last
+section used is remembered in the widget settings.
+
+**Phone (KDE Connect)** — the Fenestra Menu 11 phone panel:
+
+- Detection of paired devices, device name, connection state, battery and mobile network
+- Music control (title, artist, play/pause, next/previous, volume, seek)
+- Recent notifications, with reply and dismiss
+- SMS, send a link or text, send files, browse the phone's files
+- Clipboard, ring the phone, ping, take a photo, open KDE Connect
+
+Data goes through D-Bus (`qdbus6` / `qdbus-qt6` / `qdbus`) and `kdeconnect-cli`;
+nothing is hardcoded. KDE Connect must be installed and the phone paired.
+
+**System** — live system information, refreshed every 5 seconds:
 
 - Distribution, hostname and user
 - Kernel version, KDE Plasma version, session type (Wayland/X11)
 - CPU, memory, GPU, disk usage (root partition)
 - Architecture and uptime
 
-The data is collected by `contents/ui/code/system-info.sh` — nothing is hardcoded. A "···" menu in the panel footer offers quick access to KDE System Info (KInfoCenter).
+The data is collected by `contents/ui/code/system-info.sh` — nothing is hardcoded.
+
+A "···" menu in the panel footer offers quick access to KDE Connect and KDE System
+Info (KInfoCenter).
+
+### Resizable menu
+
+The menu size can be changed without losing the layout proportions:
+
+- Widget settings → **Menu size** (60 % – 160 %): wider menus get more columns and
+  more height, icons keep their size.
+- While the menu is open: <kbd>Ctrl</kbd> + <kbd>=</kbd> / <kbd>Ctrl</kbd> + <kbd>−</kbd>
+  to resize, <kbd>Ctrl</kbd> + <kbd>0</kbd> to reset to 100 %.
+
+100 % keeps the original size for the current screen.
 
 ### Clean Recommended section
 
@@ -34,7 +63,9 @@ On the home page, recommended documents show only their names. Dates and folder 
 
 | Area | Fenestra Menu 11 | NVazenMenu |
 | --- | --- | --- |
-| Search field side button | KDE Connect phone panel | System information panel |
+| Search field side button | KDE Connect phone panel | Side panel with Phone (KDE Connect) + System sections |
+| System information | — (external KInfoCenter) | Live section inside the side panel |
+| Menu size | 6 / 7 / 8 columns preset | Free 60 % – 160 % size (settings, Ctrl +/−) |
 | Recommended documents | Name + "date · folder" subtitle | Name only (details on "Show all" page) |
 | Display name | Fenestra Menu 11 | NVazenMenu |
 
