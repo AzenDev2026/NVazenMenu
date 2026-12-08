@@ -13,7 +13,7 @@
         "Id": "org.fenestra.menu11",
         "License": "GPL-3.0+",
         "Name": "NVazenMenu",
-        "Version": "2.1",
+        "Version": "2.2",
         "Website": "https://github.com/AzenDev2026/NVazenMenu",
         "Description": "Windows 11 style start menu with a side panel for your phone (KDE Connect) and system information, customized as NVazenMenu (fork of Fenestra Menu 11)",
         "Description[fr]": "Menu Démarrer façon Windows 11 avec un volet latéral pour votre téléphone (KDE Connect) et les informations système, personnalisé en NVazenMenu (dérivé de Fenestra Menu 11)",

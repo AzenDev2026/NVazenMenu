@@ -36,6 +36,20 @@ Item {
     readonly property real tileHeight: Math.round(tileWidth * 0.97)
     readonly property real labelHeight: Math.round(Kirigami.Units.gridUnit * 1.6)
 
+    // NVazen 2.2: the category tiles blend into the menu panel instead of
+    // floating as white translucent cards. Both colours are derived from the
+    // theme background, nudged 3–9 % toward the text colour so the tile edge
+    // is only just visible on dark and light themes alike.
+    function melange(fond, teinte, part) {
+        return Qt.rgba(fond.r + (teinte.r - fond.r) * part,
+                       fond.g + (teinte.g - fond.g) * part,
+                       fond.b + (teinte.b - fond.b) * part,
+                       1.0);
+    }
+    readonly property color tileFill: melange(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.035)
+    readonly property color tileFillHover: melange(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.085)
+    readonly property color tileBorder: melange(Kirigami.Theme.backgroundColor, Kirigami.Theme.textColor, 0.09)
+
     signal openCategory(int row, string title, real sceneX, real sceneY)
 
     implicitHeight: flow.implicitHeight
@@ -143,9 +157,9 @@ Item {
                     width: parent.width
                     height: tiles.tileHeight
                     radius: 8
-                    color: (bgHover.hovered && !tiles.flyoutOpen) ? (Kirigami.Theme.textColor.hslLightness > 0.5 ? "#33ffffff" : "#a6ffffff") : (Kirigami.Theme.textColor.hslLightness > 0.5 ? "#26ffffff" : "#80ffffff")
+                    color: (bgHover.hovered && !tiles.flyoutOpen) ? tiles.tileFillHover : tiles.tileFill
                     border.width: 1
-                    border.color: (Kirigami.Theme.textColor.hslLightness > 0.5 ? "#1affffff" : "#14000000")
+                    border.color: tiles.tileBorder
                     Behavior on color { ColorAnimation { duration: 100 } }
 
                     HoverHandler { id: bgHover }

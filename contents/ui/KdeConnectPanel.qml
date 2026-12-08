@@ -8,12 +8,14 @@
  * Separate window attached to the right edge of the menu (or the left if there is no room),
  * same height as the menu. Opened/closed by the button to the right of the search.
  *
- * Two sections, switched with the two buttons of the footer:
+ * Three sections, switched with the three buttons of the footer:
  *   - "Phone"  : KDE Connect — paired devices, battery, music, notifications,
  *                SMS, files, clipboard, ring… (data over D-Bus, nothing hard-coded)
  *   - "System" : live system information (distribution, kernel, Plasma, session,
  *                CPU, memory, GPU, disk, architecture, uptime) read by
  *                contents/ui/code/system-info.sh
+ *   - "Merged" : the two sections stacked in one scrolling column — system
+ *                information at the top, phone actions and notifications below
  * The last section is kept in the widget settings (sidePanelSection).
  */
 
@@ -51,7 +53,8 @@ PlasmaCore.Dialog {
     visible: false
 
     // ── State ──────────────────────────────────────────────────────────────
-    // NVazen: section shown in the panel ("phone" = KDE Connect, "system" = system information)
+    // NVazen: section shown in the panel
+    // ("phone" = KDE Connect, "system" = system information, "merged" = both)
     property string section: "phone"
     property var devices: []          // [{id, name, type, reachable, charge, charging}]
     property int current: 0
@@ -111,16 +114,16 @@ PlasmaCore.Dialog {
         toast = "";
         // NVazen: reopen on the section used last time
         var memorisee = Plasmoid.configuration.sidePanelSection;
-        section = (memorisee === "system") ? "system" : "phone";
+        section = (memorisee === "system" || memorisee === "merged") ? memorisee : "phone";
         menuWindow.hideOnWindowDeactivate = false;
         visible = true;
         rafraichirSection();
     }
 
-    // NVazen: switch between the phone (KDE Connect) and the system information sections
+    // NVazen: switch between the phone, the system information and the merged sections
     function setSection(nom) {
         if (section === nom) return;
-        section = (nom === "system") ? "system" : "phone";
+        section = (nom === "system" || nom === "merged") ? nom : "phone";
         Plasmoid.configuration.sidePanelSection = section;
         infoCible = null;
         infoTexte = "";
@@ -130,7 +133,14 @@ PlasmaCore.Dialog {
 
     // only the data of the visible section is refreshed (no pointless D-Bus / shell calls)
     function rafraichirSection() {
-        if (section === "system") refreshSystem(); else refresh();
+        if (section === "system") {
+            refreshSystem();
+        } else if (section === "merged") {
+            refresh();
+            refreshSystem();
+        } else {
+            refresh();
+        }
     }
 
     // closes the panel without touching the menu (another menu window opens)
@@ -701,14 +711,598 @@ PlasmaCore.Dialog {
         }
     }
 
-    // NVazen: footer tab (phone / system)
+    // NVazen 2.2: merged section — system information on top, phone actions below.
+    // One continuous column, scrollable when the menu is not tall enough for both.
+    // Everything is read from the same properties/functions as the two other
+    // sections, so switching modes never loses state (SMS text, notifications…).
+    component MergedPage: Flickable {
+        id: mp
+        clip: true
+        contentWidth: width
+        contentHeight: mpCol.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        flickableDirection: Flickable.VerticalFlick
+        PC3.ScrollBar.vertical: PC3.ScrollBar { }
+        readonly property color dimColor: Kirigami.Theme.textColor.hslLightness > 0.5
+            ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.7)
+            : "#4A4A4A"
+        readonly property color lineColor: Kirigami.Theme.textColor.hslLightness > 0.5
+            ? Qt.rgba(1, 1, 1, 0.1) : Qt.rgba(0, 0, 0, 0.1)
+        readonly property color hoverColor: Kirigami.Theme.textColor.hslLightness > 0.5
+            ? "#26ffffff" : "#80ffffff"
+        readonly property color hoverBorder: Kirigami.Theme.textColor.hslLightness > 0.5
+            ? "#1affffff" : "#14000000"
+
+        ColumnLayout {
+            id: mpCol
+            width: mp.width
+            spacing: Kirigami.Units.smallSpacing
+
+            // ── System information ────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+
+                Kirigami.Icon {
+                    source: Plasmoid.icon !== "" ? Plasmoid.icon : "computer"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.large
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.large
+                    Layout.alignment: Qt.AlignVCenter
+                }
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 0
+                    Text {
+                        Layout.fillWidth: true
+                        elide: Text.ElideRight
+                        text: panel.systemReady && panel.systemInfo.distro !== ""
+                              ? panel.systemInfo.distro : i18n("System information")
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.1
+                        font.weight: Font.DemiBold
+                        color: Kirigami.Theme.textColor
+                    }
+                    RowLayout {
+                        spacing: Kirigami.Units.smallSpacing
+                        Rectangle {
+                            width: 8; height: 8; radius: 4
+                            color: panel.systemReady ? "#2ecc71" : "#9A9A9A"
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: panel.systemReady
+                                  ? (panel.systemInfo.host + " · " + panel.systemInfo.user)
+                                  : (panel.systemLoaded
+                                     ? i18n("Unable to read system information.")
+                                     : i18n("Reading system information…"))
+                            color: mp.dimColor
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
+                        }
+                    }
+                }
+                PanelButton {
+                    framed: false
+                    iconName: "view-refresh"
+                    tip: i18n("Refresh")
+                    implicitWidth: implicitHeight
+                    Layout.rightMargin: -Math.round(Kirigami.Units.smallSpacing * 1.25)
+                    onClicked: panel.refreshSystem()
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                height: 1
+                color: mp.lineColor
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: panel.systemReady
+                spacing: Kirigami.Units.smallSpacing
+
+                InfoRow { iconName: "utilities-system-monitor"; label: i18n("Kernel");       value: panel.systemInfo.kernel }
+                InfoRow { iconName: "plasma";                   label: i18n("KDE Plasma");   value: panel.systemInfo.plasma }
+                InfoRow { iconName: "video-display";            label: i18n("Session");      value: panel.sessionText() }
+                InfoRow { iconName: "cpu";                      label: i18n("CPU");          value: panel.systemInfo.cpu }
+                InfoRow { iconName: "memory";                   label: i18n("Memory");       value: panel.systemInfo.memUsed + " / " + panel.systemInfo.memTotal + " GB" }
+                InfoRow { iconName: "preferences-desktop-display"; label: i18n("GPU");        value: panel.systemInfo.gpu }
+                InfoRow { iconName: "drive-harddisk";           label: i18n("Disk (root)");  value: panel.diskText() }
+                InfoRow { iconName: "computer";                 label: i18n("Architecture"); value: panel.systemInfo.arch }
+                InfoRow { iconName: "chronometer";              label: i18n("Uptime");       value: panel.systemInfo.uptime }
+            }
+
+            // ── Phone ─────────────────────────────────────────────────────
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.largeSpacing
+                height: 1
+                color: mp.lineColor
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Kirigami.Icon {
+                    source: "smartphone"
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: i18n("Phone")
+                    font.weight: Font.DemiBold
+                    color: Kirigami.Theme.textColor
+                }
+                Text {
+                    visible: panel.dev !== null && panel.dev.charge >= 0
+                    text: panel.dev ? panel.dev.charge + " %" : ""
+                    color: mp.dimColor
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
+                }
+            }
+
+            // no paired device: a short hint instead of the whole welcome page
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: panel.loaded && panel.devices.length === 0
+                spacing: Kirigami.Units.smallSpacing
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: i18n("No phone connected.")
+                    color: Kirigami.Theme.textColor
+                }
+                Text {
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                    text: i18n("Open the Phone tab to pair a device with KDE Connect.")
+                    color: mp.dimColor
+                }
+                PanelButton {
+                    text: i18n("Open Phone tab")
+                    iconName: "smartphone"
+                    onClicked: panel.setSection("phone")
+                }
+            }
+
+            // loading the device list
+            RowLayout {
+                Layout.fillWidth: true
+                visible: !panel.loaded
+                spacing: Kirigami.Units.smallSpacing
+                PC3.BusyIndicator {
+                    running: visible
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                }
+                Text {
+                    Layout.fillWidth: true
+                    text: i18n("Loading phone…")
+                    color: mp.dimColor
+                }
+            }
+
+            // paired device: actions, SMS / link forms, now playing, notifications
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: panel.dev !== null && panel.loaded
+                spacing: Kirigami.Units.smallSpacing
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon {
+                        source: panel.dev && panel.dev.type === "tablet" ? "tablet" : "smartphone"
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: panel.dev ? panel.dev.name : ""
+                            font.pointSize: Kirigami.Theme.defaultFont.pointSize * 1.05
+                            font.weight: Font.DemiBold
+                            color: Kirigami.Theme.textColor
+                        }
+                        RowLayout {
+                            spacing: Kirigami.Units.smallSpacing
+                            Rectangle {
+                                width: 8; height: 8; radius: 4
+                                color: panel.dev && panel.dev.reachable ? "#2ecc71" : "#9A9A9A"
+                            }
+                            Text {
+                                text: panel.dev && panel.dev.reachable ? i18n("Connected") : i18n("Offline")
+                                color: mp.dimColor
+                            }
+                            Text {
+                                visible: panel.hasNetwork
+                                text: panel.dev ? "· " + panel.dev.netType : ""
+                                color: mp.dimColor
+                            }
+                        }
+                    }
+                    PanelButton {
+                        framed: false
+                        iconName: panel.ico("refresh")
+                        tournerAuClic: true
+                        implicitWidth: implicitHeight
+                        onClicked: panel.run("kdeconnect-cli --refresh")
+                        tip: i18n("Refresh")
+                    }
+                }
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    columns: 3
+                    columnSpacing: Kirigami.Units.smallSpacing
+                    rowSpacing: Kirigami.Units.smallSpacing
+
+                    ActionTile { text: i18n("Ring");        iconName: panel.ico("ring");       active: panel.online; onClicked: panel.doRing() }
+                    ActionTile { text: i18n("Send files"); iconName: panel.ico("send");       active: panel.online; onClicked: panel.doFiles() }
+                    ActionTile { text: i18n("Browse");      iconName: panel.ico("browse");     active: panel.online; onClicked: panel.doBrowse() }
+                    ActionTile { text: i18n("Clipboard");   iconName: panel.ico("clipboard");  active: panel.online; onClicked: panel.doClipboard() }
+                    ActionTile {
+                        text: i18n("Send a link")
+                        iconName: panel.ico("link")
+                        active: panel.online
+                        onClicked: {
+                            panel.linkOpen = !panel.linkOpen;
+                            panel.smsOpen = false;
+                            if (panel.linkOpen)
+                                Qt.callLater(function () { mpLinkField.forceActiveFocus(); });
+                        }
+                    }
+                    ActionTile { text: i18n("Take a photo"); iconName: panel.ico("camera");   active: panel.online && panel.hasPhoto; onClicked: panel.doPhoto() }
+                    ActionTile {
+                        text: i18n("SMS")
+                        iconName: panel.ico("sms")
+                        active: panel.online
+                        onClicked: {
+                            panel.smsOpen = !panel.smsOpen;
+                            panel.linkOpen = false;
+                            if (panel.smsOpen) {
+                                panel.loadContacts();
+                                Qt.callLater(function () { mpSmsNumber.forceActiveFocus(); });
+                            }
+                        }
+                    }
+                    ActionTile { text: i18n("Ping");     iconName: panel.ico("ping");       active: panel.online; onClicked: panel.doPing() }
+                    ActionTile { text: i18n("Settings"); iconName: panel.ico("settings");   active: true;         onClicked: panel.doSettings() }
+                }
+
+                // SMS form (same fields as the Phone tab; ids stay local to MergedPage)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: panel.smsOpen && panel.online
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Text {
+                        Layout.fillWidth: true
+                        visible: panel.smsContact !== ""
+                        elide: Text.ElideRight
+                        text: i18n("To: %1", panel.smsContact)
+                        font.weight: Font.DemiBold
+                        color: Kirigami.Theme.textColor
+                    }
+                    PC3.TextField {
+                        id: mpSmsNumber
+                        Layout.fillWidth: true
+                        placeholderText: panel.contacts.length > 0 ? i18n("Name or number") : i18n("Phone number")
+                        onTextEdited: {
+                            panel.smsContact = "";
+                            panel.filterContacts(text);
+                        }
+                        onAccepted: {
+                            if (panel.smsSuggestions.length > 0) {
+                                var c = panel.smsSuggestions[0];
+                                text = panel.fmtNumero(c.number);
+                                panel.pickContact(c);
+                            }
+                            mpSmsText.forceActiveFocus();
+                        }
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        visible: panel.smsSuggestions.length > 0
+                        spacing: 0
+                        Repeater {
+                            model: panel.smsSuggestions
+                            delegate: Item {
+                                id: mpSug
+                                required property var modelData
+                                Layout.fillWidth: true
+                                implicitHeight: mpSugCol.implicitHeight + Kirigami.Units.smallSpacing * 2
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 5
+                                    color: mp.hoverColor
+                                    border.width: 1
+                                    border.color: mp.hoverBorder
+                                    opacity: mpSugMouse.containsMouse ? 1.0 : 0.0
+                                }
+                                Column {
+                                    id: mpSugCol
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.leftMargin: Kirigami.Units.smallSpacing
+                                    anchors.rightMargin: Kirigami.Units.smallSpacing
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: mpSug.modelData.name
+                                        font.weight: Font.DemiBold
+                                        color: Kirigami.Theme.textColor
+                                    }
+                                    Text {
+                                        width: parent.width
+                                        elide: Text.ElideRight
+                                        text: panel.fmtNumero(mpSug.modelData.number) + (mpSug.modelData.type !== "" ? " · " + mpSug.modelData.type : "")
+                                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                        color: mp.dimColor
+                                    }
+                                }
+                                MouseArea {
+                                    id: mpSugMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        mpSmsNumber.text = panel.fmtNumero(mpSug.modelData.number);
+                                        panel.pickContact(mpSug.modelData);
+                                        mpSmsText.forceActiveFocus();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    PC3.ScrollView {
+                        id: mpSmsScroll
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.max(Kirigami.Units.gridUnit * 3,
+                            Math.min(Kirigami.Units.gridUnit * 6,
+                                     mpSmsText.contentHeight + mpSmsText.topPadding + mpSmsText.bottomPadding))
+                        PC3.ScrollBar.horizontal.policy: PC3.ScrollBar.AlwaysOff
+
+                        PC3.TextArea {
+                            id: mpSmsText
+                            placeholderText: i18n("Message")
+                            wrapMode: TextEdit.Wrap
+                            onCursorRectangleChanged: {
+                                var f = mpSmsScroll.contentItem;
+                                if (!f || f.contentY === undefined) return;
+                                var r = cursorRectangle;
+                                if (r.y < f.contentY)
+                                    f.contentY = r.y;
+                                else if (r.y + r.height + bottomPadding > f.contentY + f.height)
+                                    f.contentY = r.y + r.height + bottomPadding - f.height;
+                            }
+                        }
+                    }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight
+                        spacing: Kirigami.Units.smallSpacing
+                        PanelButton {
+                            framed: false
+                            text: i18n("Cancel")
+                            onClicked: panel.smsOpen = false
+                        }
+                        PanelButton {
+                            text: i18n("Send")
+                            iconName: panel.ico("send")
+                            enabled: !panel.smsEnCours
+                            onClicked: panel.sendSms(mpSmsNumber.text, mpSmsText.text)
+                        }
+                    }
+                }
+
+                // "Send a link" form
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    visible: panel.linkOpen && panel.online
+                    spacing: Kirigami.Units.smallSpacing
+
+                    PC3.TextField {
+                        id: mpLinkField
+                        Layout.fillWidth: true
+                        placeholderText: i18n("Web link or text to send")
+                        onAccepted: if (panel.sendLink(text)) { text = ""; panel.linkOpen = false; }
+                    }
+                    RowLayout {
+                        Layout.alignment: Qt.AlignRight
+                        spacing: Kirigami.Units.smallSpacing
+                        PanelButton {
+                            framed: false
+                            text: i18n("Cancel")
+                            onClicked: panel.linkOpen = false
+                        }
+                        PanelButton {
+                            text: i18n("Send")
+                            iconName: panel.ico("send")
+                            onClicked: if (panel.sendLink(mpLinkField.text)) { mpLinkField.text = ""; panel.linkOpen = false; }
+                        }
+                    }
+                }
+
+                // confirmation / offline hint
+                Text {
+                    Layout.fillWidth: true
+                    Layout.topMargin: Kirigami.Units.smallSpacing
+                    horizontalAlignment: Text.AlignHCenter
+                    wrapMode: Text.WordWrap
+                    text: panel.toast !== "" ? panel.toast
+                          : (!panel.online ? i18n("The phone is offline: check that it is on the same network.") : "")
+                    visible: text !== ""
+                    color: mp.dimColor
+                    font.italic: panel.toast === ""
+                }
+
+                // music playing on the phone
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    visible: panel.hasMedia
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.topMargin: Kirigami.Units.smallSpacing
+                        height: 1
+                        color: mp.lineColor
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        FluentIcon {
+                            src: panel.ico("music")
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                            Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                text: panel.dev ? panel.dev.mTitle : ""
+                                font.weight: Font.DemiBold
+                                color: Kirigami.Theme.textColor
+                            }
+                            Text {
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                                visible: text !== ""
+                                text: panel.dev ? panel.dev.mArtist : ""
+                                font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                color: mp.dimColor
+                            }
+                        }
+                        PanelButton {
+                            framed: false
+                            press: true
+                            iconName: panel.ico("previous")
+                            implicitWidth: implicitHeight
+                            onClicked: panel.media("Previous")
+                        }
+                        PanelButton {
+                            framed: false
+                            press: true
+                            iconName: panel.ico(panel.dev && panel.dev.mPlaying ? "pause" : "play")
+                            implicitWidth: implicitHeight
+                            onClicked: panel.media("PlayPause")
+                        }
+                        PanelButton {
+                            framed: false
+                            press: true
+                            iconName: panel.ico("next")
+                            implicitWidth: implicitHeight
+                            onClicked: panel.media("Next")
+                        }
+                    }
+                }
+
+                // recent notifications (2 at most: the merged view is a summary)
+                Column {
+                    Layout.fillWidth: true
+                    visible: panel.notifs.length > 0
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: mp.lineColor
+                    }
+                    Text {
+                        width: parent.width
+                        text: i18n("Recent notifications")
+                        font.weight: Font.DemiBold
+                        color: Kirigami.Theme.textColor
+                    }
+                    Repeater {
+                        model: panel.notifs.slice(0, 2)
+                        delegate: Item {
+                            id: mpNotif
+                            required property var modelData
+                            width: parent.width
+                            implicitHeight: mpNotifCol.implicitHeight + Kirigami.Units.smallSpacing * 2
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.margins: Kirigami.Units.smallSpacing
+                                spacing: Kirigami.Units.smallSpacing
+                                Image {
+                                    Layout.alignment: Qt.AlignTop
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.smallMedium
+                                    source: mpNotif.modelData.icon !== "" ? "file://" + mpNotif.modelData.icon : ""
+                                    sourceSize.width: Kirigami.Units.iconSizes.smallMedium * 2
+                                    sourceSize.height: Kirigami.Units.iconSizes.smallMedium * 2
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                }
+                                ColumnLayout {
+                                    id: mpNotifCol
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignTop
+                                    spacing: 0
+                                    Text {
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        text: mpNotif.modelData.app
+                                        font.pointSize: Kirigami.Theme.smallFont.pointSize
+                                        color: mp.dimColor
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: text !== ""
+                                        elide: Text.ElideRight
+                                        text: mpNotif.modelData.title
+                                        font.weight: Font.DemiBold
+                                        color: Kirigami.Theme.textColor
+                                    }
+                                    Text {
+                                        Layout.fillWidth: true
+                                        visible: text !== ""
+                                        wrapMode: Text.Wrap
+                                        maximumLineCount: 2
+                                        elide: Text.ElideRight
+                                        text: mpNotif.modelData.text
+                                        color: Kirigami.Theme.textColor
+                                    }
+                                }
+                                PanelButton {
+                                    Layout.alignment: Qt.AlignTop
+                                    framed: false
+                                    text: "✕"
+                                    implicitWidth: implicitHeight
+                                    onClicked: panel.dismissNotif(mpNotif.modelData.id)
+                                    tip: i18n("Dismiss notification")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // a little breathing room before the footer
+            Item { Layout.fillWidth: true; Layout.preferredHeight: Kirigami.Units.smallSpacing }
+        }
+    }
+
+    // NVazen: footer tab (phone / system / merged)
     component SectionTab: Item {
         id: st
         property string text: ""
         property string iconName: ""
         property bool active: false
         signal clicked()
-        implicitWidth: stRow.implicitWidth + Kirigami.Units.smallSpacing * 2 + 8
+        implicitWidth: stRow.implicitWidth + Kirigami.Units.smallSpacing * 2 + 4
         implicitHeight: 26
         Accessible.role: Accessible.Button
         Accessible.name: text
@@ -1985,6 +2579,18 @@ PlasmaCore.Dialog {
             visible: panel.section === "phone" && !panel.loaded
         }
 
+        // ----- Page: merged (system information + phone), scrolls as one column -----
+        MergedPage {
+            anchors.top: parent.top
+            anchors.topMargin: Kirigami.Units.gridUnit
+            anchors.bottom: piedVolet.top
+            anchors.bottomMargin: Kirigami.Units.smallSpacing
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.horizontalCenterOffset: -panel.recentrageVolet
+            width: parent.width - Kirigami.Units.gridUnit * 2
+            visible: panel.section === "merged"
+        }
+
         // ----- Footer strip: same component and same height as the menu's -----
         PlasmaExtras.PlasmoidHeading {
             id: piedVolet
@@ -1998,7 +2604,7 @@ PlasmaCore.Dialog {
             rightInset: -panel.margins.right
             bottomInset: -panel.margins.bottom
 
-            // NVazen: phone / system switch, on the left of the footer
+            // NVazen: phone / system / merged switch, on the left of the footer
             Row {
                 anchors.left: parent.left
                 anchors.leftMargin: Kirigami.Units.gridUnit + panel.recentrageVolet   // mirrored "···" margin
@@ -2016,6 +2622,12 @@ PlasmaCore.Dialog {
                     iconName: "utilities-system-monitor"
                     active: panel.section === "system"
                     onClicked: panel.setSection("system")
+                }
+                SectionTab {
+                    text: i18n("Both")
+                    iconName: "view-split-top-bottom"
+                    active: panel.section === "merged"
+                    onClicked: panel.setSection("merged")
                 }
             }
 

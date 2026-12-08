@@ -172,7 +172,8 @@
       <default>true</default>
     </entry>
 
-    <!-- NVazen : section affichée par le volet latéral : "phone" (KDE Connect) ou "system" -->
+    <!-- NVazen : section affichée par le volet latéral :
+         "phone" (KDE Connect), "system" (informations système) ou "merged" (les deux) -->
     <entry name="sidePanelSection" type="String">
       <default>phone</default>
     </entry>

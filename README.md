@@ -17,9 +17,14 @@ NVazenMenu keeps the original plugin ID (`org.fenestra.menu11`), so existing con
 
 ### Side panel: phone (KDE Connect) and system information
 
-The button on the right of the search field opens a side panel with two sections,
-switched with the **Phone** / **System** buttons in the panel footer. The last
-section used is remembered in the widget settings.
+The button on the right of the search field opens a side panel with three sections,
+switched with the **Phone** / **System** / **Both** buttons in the panel footer. The
+last section used is remembered in the widget settings.
+
+**Both (merged)** — system information at the top, phone actions below, in one
+continuous column. The column scrolls when the menu is not tall enough for both, so
+the phone controls stay reachable at any menu size. Notifications, SMS and "send a
+link" work in this view too.
 
 **Phone (KDE Connect)** — the Fenestra Menu 11 phone panel:
 
@@ -63,8 +68,9 @@ On the home page, recommended documents show only their names. Dates and folder 
 
 | Area | Fenestra Menu 11 | NVazenMenu |
 | --- | --- | --- |
-| Search field side button | KDE Connect phone panel | Side panel with Phone (KDE Connect) + System sections |
+| Search field side button | KDE Connect phone panel | Side panel with Phone (KDE Connect) + System sections, or both merged |
 | System information | — (external KInfoCenter) | Live section inside the side panel |
+| Category tiles | Bright translucent cards | Tinted from the menu background (subtle border, theme-aware) |
 | Menu size | 6 / 7 / 8 columns preset | Free 60 % – 160 % size (settings, Ctrl +/−) |
 | Recommended documents | Name + "date · folder" subtitle | Name only (details on "Show all" page) |
 | Display name | Fenestra Menu 11 | NVazenMenu |
